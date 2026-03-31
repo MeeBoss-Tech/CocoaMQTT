@@ -55,6 +55,9 @@ import MqttCocoaAsyncSocket
     ///
     func mqtt(_ mqtt: CocoaMQTT, didPublishAck id: UInt16)
 
+    /// CUSTOM: Extended PUBACK
+    @objc optional func mqtt(_ mqtt: CocoaMQTT, didPublishAck id: UInt16, pubAckData: Data?)
+
     ///
     func mqtt(_ mqtt: CocoaMQTT, didReceiveMessage message: CocoaMQTTMessage, id: UInt16 )
 
@@ -285,6 +288,7 @@ public class CocoaMQTT: NSObject, CocoaMQTTClient {
     public var didConnectAck: (CocoaMQTT, CocoaMQTTConnAck) -> Void = { _, _ in }
     public var didPublishMessage: (CocoaMQTT, CocoaMQTTMessage, UInt16) -> Void = { _, _, _ in }
     public var didPublishAck: (CocoaMQTT, UInt16) -> Void = { _, _ in }
+    public var didPublishAckWithData: (CocoaMQTT, UInt16, Data?) -> Void = { _, _, _ in }
     public var didReceiveMessage: (CocoaMQTT, CocoaMQTTMessage, UInt16) -> Void = { _, _, _ in }
     public var didSubscribeTopics: (CocoaMQTT, NSDictionary, [String]) -> Void = { _, _, _  in }
     public var didUnsubscribeTopics: (CocoaMQTT, [String]) -> Void = { _, _ in }
@@ -723,6 +727,11 @@ extension CocoaMQTT: CocoaMQTTReaderDelegate {
 
         delegate?.mqtt(self, didPublishAck: puback.msgid)
         didPublishAck(self, puback.msgid)
+        
+        // CUSTOM: Dispatch raw payload
+        let data = puback.customPayload != nil ? Data(puback.customPayload!) : nil
+        delegate?.mqtt?(self, didPublishAck: puback.msgid, pubAckData: data)
+        didPublishAckWithData(self, puback.msgid, data)
     }
 
     func didReceive(_ reader: CocoaMQTTReader, pubrec: FramePubRec) {

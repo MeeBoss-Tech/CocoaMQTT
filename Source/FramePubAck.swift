@@ -28,6 +28,9 @@ struct FramePubAck: Frame {
     public var reasonString: String?
     // 3.4.2.2.3 User Property
     public var userProperties: [String: String]?
+    
+    // CUSTOM: Raw payload for 3.1.1 extensions
+    public var customPayload: [UInt8]?
 
     /// MQTT 3.1.1
     init(msgid: UInt16) {
@@ -116,6 +119,7 @@ extension FramePubAck: InitialWithBytes {
             self.reasonCode = CocoaMQTTPUBACKReasonCode(rawValue: bytes[2])
             self.pubAckProperties = MqttDecodePubAck()
             self.pubAckProperties!.decodePubAck(fixedHeader: packetFixedHeaderType, pubAckData: bytes)
+            self.customPayload = Array(bytes[2...])
         }
 
         msgid = UInt16(bytes[0]) << 8 + UInt16(bytes[1])
